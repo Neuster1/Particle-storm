@@ -1,0 +1,509 @@
+/* ─── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #07070f;
+  --neon-blue: #4fc3f7;
+  --neon-purple: #b47cff;
+  --neon-cyan: #00e5ff;
+  --neon-green: #69ff47;
+  --glass-bg: rgba(255,255,255,0.05);
+  --glass-border: rgba(255,255,255,0.10);
+  --glass-blur: blur(18px);
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --nav-h: 58px;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+  font-family: var(--font-display);
+  color: #fff;
+}
+
+/* ─── Three.js Canvas ───────────────────────────────────────── */
+#three-canvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+
+/* ─── Webcam + landmark overlay ────────────────────────────── */
+#webcam {
+  position: fixed;
+  opacity: 0; pointer-events: none;
+  width: 1px; height: 1px;
+}
+
+#landmark-canvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ─── GLASSMORPHIC NAVBAR ───────────────────────────────────── */
+#navbar {
+  position: fixed;
+  top: 12px; left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 1100px;
+  height: var(--nav-h);
+  background: rgba(10, 8, 24, 0.55);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  z-index: 100;
+  gap: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+
+.nav-brand {
+  display: flex; align-items: center; gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-logo {
+  color: var(--neon-purple);
+  font-size: 18px;
+  animation: pulse-glow 2.5s ease-in-out infinite;
+}
+
+.nav-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.nav-center {
+  position: absolute;
+  left: 50%; transform: translateX(-50%);
+}
+
+.nav-mode-indicator {
+  display: flex; align-items: center; gap: 7px;
+  background: rgba(255,255,255,0.05);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.7);
+}
+
+.mode-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  transition: background 0.3s;
+}
+
+.mode-dot.idle { background: rgba(255,255,255,0.3); }
+.mode-dot.holding { background: var(--neon-blue); box-shadow: 0 0 6px var(--neon-blue); }
+.mode-dot.menu { background: var(--neon-purple); box-shadow: 0 0 6px var(--neon-purple); }
+.mode-dot.transforming { background: var(--neon-cyan); box-shadow: 0 0 6px var(--neon-cyan); }
+
+.nav-extras {
+  display: flex; align-items: center; gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Nav items */
+.nav-item {
+  position: relative;
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 0.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  font-size: 12px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.nav-item:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: var(--glass-border);
+}
+
+.nav-item-icon {
+  font-size: 14px;
+  color: var(--neon-blue);
+  line-height: 1;
+}
+
+.nav-item-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+}
+
+.toggle-chip {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 0.05em;
+  transition: all 0.2s;
+}
+
+.toggle-chip.on {
+  background: rgba(79, 195, 247, 0.2);
+  color: var(--neon-blue);
+}
+
+.nav-action .nav-item-icon { color: rgba(255,100,100,0.7); }
+.nav-action:hover .nav-item-icon { color: #ff6b6b; }
+
+/* Dropdowns */
+.nav-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 180px;
+  background: rgba(10, 8, 24, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 10px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 200;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+}
+
+.nav-item:hover .nav-dropdown,
+.nav-item.open .nav-dropdown {
+  display: flex;
+}
+
+.dropdown-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.1em;
+  padding: 2px 6px 8px;
+  border-bottom: 0.5px solid var(--glass-border);
+  margin-bottom: 4px;
+}
+
+.dropdown-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.shape-opt, .mat-opt {
+  background: rgba(255,255,255,0.04);
+  border: 0.5px solid transparent;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+
+.shape-opt:hover, .mat-opt:hover {
+  background: rgba(79,195,247,0.1);
+  border-color: rgba(79,195,247,0.3);
+  color: var(--neon-blue);
+}
+
+.shape-opt.active, .mat-opt.active {
+  background: rgba(180,124,255,0.15);
+  border-color: rgba(180,124,255,0.4);
+  color: var(--neon-purple);
+}
+
+.dropdown-list { display: flex; flex-direction: column; gap: 3px; }
+
+/* ─── HUD ───────────────────────────────────────────────────── */
+#hud-top-left {
+  position: fixed;
+  top: calc(var(--nav-h) + 24px);
+  left: 20px;
+  display: flex; flex-direction: column; gap: 6px;
+  z-index: 50;
+}
+
+.hud-stat {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 8px;
+  padding: 5px 12px;
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.08em;
+}
+
+.hud-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--neon-cyan);
+}
+
+/* ─── GESTURE HINT BAR ──────────────────────────────────────── */
+#gesture-hint-bar {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10,8,24,0.7);
+  backdrop-filter: blur(16px);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 30px;
+  padding: 9px 22px;
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+  z-index: 50;
+  transition: all 0.3s;
+  max-width: 360px;
+  text-align: center;
+}
+
+.hint-icon {
+  color: var(--neon-purple);
+  font-size: 14px;
+}
+
+/* ─── GESTURE PANEL ─────────────────────────────────────────── */
+#gesture-panel-toggle {
+  position: fixed;
+  top: calc(var(--nav-h) + 24px);
+  right: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  z-index: 50;
+  transition: all 0.2s;
+}
+
+#gesture-panel-toggle:hover {
+  background: rgba(180,124,255,0.1);
+  border-color: rgba(180,124,255,0.3);
+  color: var(--neon-purple);
+}
+
+#gesture-panel {
+  position: fixed;
+  top: calc(var(--nav-h) + 60px);
+  right: 20px;
+  width: 280px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: rgba(10,8,24,0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 0.5px solid var(--glass-border);
+  border-radius: 16px;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+}
+
+#gesture-panel.open { display: flex; }
+
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 0.5px solid var(--glass-border);
+  color: rgba(255,255,255,0.8);
+}
+
+#close-panel {
+  background: none; border: none;
+  color: rgba(255,255,255,0.3);
+  cursor: pointer; font-size: 14px;
+}
+
+.gesture-list { padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+.gesture-entry {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0.5px solid transparent;
+}
+
+.gesture-entry.core {
+  background: rgba(79,195,247,0.05);
+  border-color: rgba(79,195,247,0.1);
+}
+
+.gesture-entry.special {
+  background: rgba(180,124,255,0.05);
+  border-color: rgba(180,124,255,0.1);
+}
+
+.g-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+.gesture-entry div {
+  display: flex; flex-direction: column; gap: 2px;
+}
+
+.gesture-entry strong {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.8);
+}
+
+.gesture-entry span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.35);
+}
+
+/* ─── WEBCAM PIP ────────────────────────────────────────────── */
+#pip-container {
+  position: fixed;
+  bottom: 80px; right: 20px;
+  width: 160px; height: 100px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 0.5px solid var(--glass-border);
+  z-index: 50;
+  background: #000;
+}
+
+#pip-canvas {
+  width: 100%; height: 100%;
+  display: block;
+  transform: scaleX(-1);
+}
+
+#pip-label {
+  position: absolute;
+  top: 6px; left: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.1em;
+}
+
+/* ─── START OVERLAY ─────────────────────────────────────────── */
+#start-overlay {
+  position: fixed; inset: 0;
+  background: rgba(7,7,15,0.96);
+  backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999;
+  transition: opacity 0.6s;
+}
+
+#start-overlay.hidden {
+  opacity: 0; pointer-events: none;
+}
+
+.start-card {
+  text-align: center;
+  max-width: 400px;
+  padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+
+.start-logo {
+  font-size: 48px;
+  color: var(--neon-purple);
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.start-card h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 36px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, #fff 0%, var(--neon-blue) 60%, var(--neon-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.start-card p {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.8;
+}
+
+#start-btn {
+  background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+  border: none;
+  border-radius: 30px;
+  padding: 14px 36px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 0 24px rgba(79,195,247,0.3);
+  letter-spacing: 0.04em;
+}
+
+#start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 32px rgba(180,124,255,0.5);
+}
+
+.start-note {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.2);
+}
+
+/* ─── SCROLL ON GESTURE PANEL ───────────────────────────────── */
+#gesture-panel::-webkit-scrollbar { width: 4px; }
+#gesture-panel::-webkit-scrollbar-track { background: transparent; }
+#gesture-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+/* ─── ANIMATIONS ────────────────────────────────────────────── */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes hint-flash {
+  0% { border-color: var(--glass-border); }
+  50% { border-color: var(--neon-purple); box-shadow: 0 0 12px rgba(180,124,255,0.3); }
+  100% { border-color: var(--glass-border); }
+}
+
+.hint-flash { animation: hint-flash 0.4s ease; }

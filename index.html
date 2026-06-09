@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hand Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="three-canvas"></canvas>
+  <video id="webcam" autoplay playsinline muted></video>
+  <canvas id="landmark-canvas"></canvas>
+
+  <!-- GLASSMORPHIC NAV BAR -->
+  <nav id="navbar">
+    <div class="nav-brand">
+      <span class="nav-logo">✦</span>
+      <span class="nav-title">Hand Builder</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="nav-mode-indicator">
+        <span class="mode-dot" id="mode-dot"></span>
+        <span id="mode-label">IDLE</span>
+      </div>
+    </div>
+
+    <div class="nav-extras">
+      <!-- Shape selector -->
+      <div class="nav-item" id="shape-picker-btn" title="Change Shape">
+        <span class="nav-item-icon">◈</span>
+        <span class="nav-item-label" id="active-shape-label">Cube</span>
+        <div class="nav-dropdown" id="shape-dropdown">
+          <div class="dropdown-title">Shapes</div>
+          <div class="dropdown-grid">
+            <button class="shape-opt active" data-shape="box">⬜ Cube</button>
+            <button class="shape-opt" data-shape="sphere">⬤ Sphere</button>
+            <button class="shape-opt" data-shape="cylinder">⬟ Cylinder</button>
+            <button class="shape-opt" data-shape="cone">△ Cone</button>
+            <button class="shape-opt" data-shape="torus">◯ Torus</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Material selector -->
+      <div class="nav-item" id="material-picker-btn" title="Change Material">
+        <span class="nav-item-icon">◉</span>
+        <span class="nav-item-label" id="active-material-label">Neon</span>
+        <div class="nav-dropdown" id="material-dropdown">
+          <div class="dropdown-title">Materials</div>
+          <div class="dropdown-list">
+            <button class="mat-opt active" data-mat="neon">🔵 Neon Glow</button>
+            <button class="mat-opt" data-mat="glass">🔷 Glass</button>
+            <button class="mat-opt" data-mat="metal">⬡ Metal</button>
+            <button class="mat-opt" data-mat="wireframe">⬣ Wireframe</button>
+            <button class="mat-opt" data-mat="hologram">◈ Hologram</button>
+            <button class="mat-opt" data-mat="paint">🎨 Paint</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Physics toggle -->
+      <div class="nav-item nav-toggle" id="physics-toggle" title="Toggle Physics">
+        <span class="nav-item-icon">⬡</span>
+        <span class="nav-item-label">Physics</span>
+        <span class="toggle-chip" id="physics-chip">ON</span>
+      </div>
+
+      <!-- Bloom toggle -->
+      <div class="nav-item nav-toggle" id="bloom-toggle" title="Toggle Bloom">
+        <span class="nav-item-icon">✦</span>
+        <span class="nav-item-label">Bloom</span>
+        <span class="toggle-chip on" id="bloom-chip">ON</span>
+      </div>
+
+      <!-- Mirror mode -->
+      <div class="nav-item nav-toggle" id="mirror-toggle" title="Mirror Hands">
+        <span class="nav-item-icon">⇌</span>
+        <span class="nav-item-label">Mirror</span>
+        <span class="toggle-chip" id="mirror-chip">OFF</span>
+      </div>
+
+      <!-- Gravity toggle -->
+      <div class="nav-item nav-toggle" id="gravity-toggle" title="Toggle Gravity">
+        <span class="nav-item-icon">↓</span>
+        <span class="nav-item-label">Gravity</span>
+        <span class="toggle-chip on" id="gravity-chip">ON</span>
+      </div>
+
+      <!-- Snap to grid -->
+      <div class="nav-item nav-toggle" id="snap-toggle" title="Snap to Grid">
+        <span class="nav-item-icon">⊞</span>
+        <span class="nav-item-label">Snap</span>
+        <span class="toggle-chip" id="snap-chip">OFF</span>
+      </div>
+
+      <!-- Clear all -->
+      <div class="nav-item nav-action" id="clear-btn" title="Clear Scene">
+        <span class="nav-item-icon">⊘</span>
+        <span class="nav-item-label">Clear</span>
+      </div>
+
+      <!-- Screenshot -->
+      <div class="nav-item nav-action" id="screenshot-btn" title="Screenshot">
+        <span class="nav-item-icon">⊡</span>
+        <span class="nav-item-label">Capture</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HUD OVERLAYS -->
+  <div id="hud-top-left">
+    <div class="hud-stat">
+      <span class="hud-label">Objects</span>
+      <span class="hud-val" id="obj-count">0</span>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-label">FPS</span>
+      <span class="hud-val" id="fps-counter">--</span>
+    </div>
+  </div>
+
+  <!-- GESTURE HINT BAR -->
+  <div id="gesture-hint-bar">
+    <span class="hint-icon">✦</span>
+    <span id="gesture-hint-text">Show your hands to begin</span>
+  </div>
+
+  <!-- GESTURE TUTORIAL PANEL -->
+  <div id="gesture-panel">
+    <div class="panel-header">
+      <span>Gesture Guide</span>
+      <button id="close-panel">✕</button>
+    </div>
+    <div class="gesture-list">
+      <div class="gesture-entry core">
+        <span class="g-icon">🤌</span>
+        <div><strong>Pinch both hands → pull apart</strong><span>Spawn selected shape</span></div>
+      </div>
+      <div class="gesture-entry core">
+        <span class="g-icon">✊</span>
+        <div><strong>Fist grab + move</strong><span>Grab and reposition object</span></div>
+      </div>
+      <div class="gesture-entry core">
+        <span class="g-icon">🤏</span>
+        <div><strong>One-hand pinch + depth</strong><span>Scale object</span></div>
+      </div>
+      <div class="gesture-entry core">
+        <span class="g-icon">🖐</span>
+        <div><strong>Two-hand grip + twist</strong><span>Rotate object in 3D</span></div>
+      </div>
+      <div class="gesture-entry core">
+        <span class="g-icon">🤸</span>
+        <div><strong>Karate chop swipe</strong><span>Split object</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">🫰</span>
+        <div><strong>Finger snap</strong><span>Delete object + particle burst</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">🤲</span>
+        <div><strong>Gojo domain sign</strong><span>Open shape menu orb</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">👍</span>
+        <div><strong>Thumb up / down</strong><span>Undo / Redo</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">🖐</span>
+        <div><strong>Palm face-up hold</strong><span>Radial context menu</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">🙌</span>
+        <div><strong>Double clap</strong><span>Reset camera</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">☝️</span>
+        <div><strong>Point + thumb tap</strong><span>Stamp shape copy</span></div>
+      </div>
+      <div class="gesture-entry special">
+        <span class="g-icon">✋</span>
+        <div><strong>All 10 fingers spread hold</strong><span>Freeze / Unfreeze physics</span></div>
+      </div>
+    </div>
+  </div>
+  <button id="gesture-panel-toggle">? Gestures</button>
+
+  <!-- WEBCAM PIP -->
+  <div id="pip-container">
+    <canvas id="pip-canvas"></canvas>
+    <div id="pip-label">Live</div>
+  </div>
+
+  <!-- CAMERA START OVERLAY -->
+  <div id="start-overlay">
+    <div class="start-card">
+      <div class="start-logo">✦</div>
+      <h1>Hand Builder</h1>
+      <p>A gesture-controlled 3D creation experience.<br>Move your hands. Build anything.</p>
+      <button id="start-btn">Enable Camera</button>
+      <span class="start-note">Camera stays local — nothing is uploaded.</span>
+    </div>
+  </div>
+
+  <!-- THREE.JS & MEDIAPIPE -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
